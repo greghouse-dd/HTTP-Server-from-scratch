@@ -69,8 +69,12 @@ int main(void) {
 
         // Drain the incoming request before replying
         char req_buf[1024];
-        recv(client_socket, req_buf, sizeof(req_buf) - 1, 0);
-
+        ssize_t bytes_read = recv(client_socket, req_buf, sizeof(req_buf) - 1, 0);
+        if (bytes_read <= 0) {
+            close(client_socket);
+            continue;
+        }
+        req_buf[bytes_read] = '\0';
         //Request came. NOW PROCESS IT
         struct HTTP_REQUEST request = http_request_constructor(req_buf);
         

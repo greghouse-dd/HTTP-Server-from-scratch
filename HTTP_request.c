@@ -4,6 +4,7 @@
 #include "HTTP_request.h"
 #include "Data_Structures/Queue.h"
 int select_method(char *method){
+    if (!method) return -1;
     if (strcmp(method,"GET")==0) return GET;
     else if (strcmp(method,"POST")==0) return POST;
     else if (strcmp(method,"PUT")==0) return PUT;
@@ -16,17 +17,16 @@ int select_method(char *method){
 }
 
 struct HTTP_REQUEST http_request_constructor(char *REQUEST){
-    char request_string[strlen(REQUEST)];
+    char request_string[strlen(REQUEST)+1];
     strcpy(request_string,REQUEST);
     char *requestline = strtok(request_string,"\n");
-    for(int i=0;i<=strlen(request_string)-2;i++){
+    for(int i=0;i<=(int)strlen(request_string)-2;i++){
         if (request_string[i]=='\n' && request_string[i+1]=='\n'){
             request_string[i+1] = '|';
             break;
         }
     }
     char *header_fields = strtok(NULL,"|");
-    char *body = strtok(NULL,"\0");
 
     struct HTTP_REQUEST request;
 
@@ -43,17 +43,18 @@ struct HTTP_REQUEST http_request_constructor(char *REQUEST){
     struct Queue headers = queue_constructor();
     char *token = strtok(header_fields,"\n");
     while (token){
-        headers.push(&headers,token,sizeof(*token));
+        headers.push(&headers,token,strlen(token)+1);
         token = strtok(NULL,"\n");
     }
     char *header =(char *) headers.peek(&headers);
     while (header){
         char *key = strtok(header,":");
         char *value = strtok(NULL,"\n");
-        request.HeaderFields.insert(&request.HeaderFields,key,sizeof(*key),value,sizeof(*value));
+        request.HeaderFields.insert(&request.HeaderFields,key,strlen(key)+1,value,sizeof(*value));
         headers.pop(&headers);
         header = (char *) headers.peek(&headers);
     }
     if (request.method==GET)request.body = request.URI;
     else request.body = strtok(request_string,"\0");
+    return request;
 }

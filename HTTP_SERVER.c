@@ -12,83 +12,82 @@
 #define DIC &response.headers;
 
 struct HTTP_RESPONSE request_handler(struct HTTP_REQUEST request){
-    int abspathlen = strlen("/Desktop/SOCKET_PRGRM");
-    int htmllen = strlen(".html");
     char *url = request.URI;
-    char path[abspathlen+strlen(*url)+htmllen];
+    const char *base_dir = "/Desktop/SOCKET_PRGRM";
+    size_t path_len = strlen(base_dir) + strlen(url) + strlen(".html") + 1;
+    char path[path_len];
+
     int success=1;
     struct HTTP_RESPONSE response;
-        if (request.method == GET) {
-            strcpy(path,"/Desktop/SOCKET_PRGRM");
-            strcpy(path,url);
-            strcpy(path,".html");
-            
-            FILE *f = fopen(path,"r");
-            if (!f){
-                success = 0;
-                response = http_response_constructor(0,"");
-                return response;
-            }
-            success = 1;
-            fseek(&f,0,SEEK_END);
-            long fsize = ftell(&f);
-            fseek(&f,0,SEEK_SET);
-            char *buffer = malloc(fsize+1);
-            fread(buffer,1,fsize,&f);
-            fclose(&f);
-            response = http_response_constructor(1,buffer);
-            return response;
-        } else if (request.method == POST) {
-            //HANDLE THE REQUEST FURTHER
-            //assuming succesfull
-            int msglen = strlen("SUBMITTED SUCCESSFULLY!\n");
-            char response_bdy[msglen+strlen(request.body)];
-            strcpy(response_bdy,"SUBMITTED SUCCESSFULLY!\n");
-            strcpy(response_bdy,request.body);
-            response = http_response_constructor(success,response_bdy);
-            return response;
-        } else if (request.method == PUT) {
-            //HANDLE THE REQUEST FURTHER
-            //assuming succesfull
-            int msglen1 = strlen("UPDATED SUCCESSFULLY!\n");
-            char response_bdy1[msglen1+strlen(request.body)];
-            strcpy(response_bdy1,"UPDATED SUCCESSFULLY!\n");
-            strcpy(response_bdy1,request.body);
-            response = http_response_constructor(success,response_bdy1);
-            return response;
-        } else if (request.method == HEAD) {
-            strcpy(path,"/Desktop/SOCKET_PRGRM");
-            strcpy(path,url);
-            strcpy(path,".html");
-            
-            FILE *f = fopen(path,"r");
-            if (!f){
-                success = 0;
-                response = http_response_constructor(0,"");
-                return response;
-            }
-            success = 1;
-            fseek(&f,0,SEEK_END);
-            long fsize = ftell(&f);
-            fseek(&f,0,SEEK_SET);
-            char *buffer = malloc(fsize+1);
-            fread(buffer,1,fsize,&f);
-            fclose(&f);
-            response = http_response_constructor(1,"");
-            return response;
-        } else if (request.method == DELETE) {
-            //HANDLE THE REQUEST FURTHER
-            //assuming succesfull
-            int msglend = strlen("DELETED SUCCESSFULLY!\n");
-            char response_bdyd[msglend+strlen(request.body)];
-            strcpy(response_bdyd,"DELETED SUCCESSFULLY!\n");
-            strcpy(response_bdyd,request.body);
-            response = http_response_constructor(success,response_bdyd);
-            return response;
-        } else {
-            response = http_response_constructor(0,"BAD REQUEST");
+    if (request.method == GET) {
+        snprintf(path, path_len, "%s%s.html", base_dir, url);
+        
+        FILE *f = fopen(path,"r");
+        if (!f){
+            success = 0;
+            response = http_response_constructor(0,"");
             return response;
         }
+        success = 1;
+        fseek(f,0,SEEK_END);
+        long fsize = ftell(f);
+        fseek(f,0,SEEK_SET);
+        char *buffer = malloc(fsize+1);
+        fread(buffer,1,fsize,f);
+        fclose(f);
+        response = http_response_constructor(1,buffer);
+        return response;
+    } else if (request.method == POST) {
+        //HANDLE THE REQUEST FURTHER
+        //assuming succesfull
+        int msglen = strlen("SUBMITTED SUCCESSFULLY!\n");
+        char response_bdy[msglen+strlen(request.body)];
+        strcpy(response_bdy,"SUBMITTED SUCCESSFULLY!\n");
+        strcpy(response_bdy,request.body);
+        response = http_response_constructor(success,response_bdy);
+        return response;
+    } else if (request.method == PUT) {
+        //HANDLE THE REQUEST FURTHER
+        //assuming succesfull
+        int msglen1 = strlen("UPDATED SUCCESSFULLY!\n");
+        char response_bdy1[msglen1+strlen(request.body)];
+        strcpy(response_bdy1,"UPDATED SUCCESSFULLY!\n");
+        strcpy(response_bdy1,request.body);
+        response = http_response_constructor(success,response_bdy1);
+        return response;
+    } else if (request.method == HEAD) {
+        strcpy(path,"/Desktop/SOCKET_PRGRM");
+        strcpy(path,url);
+        strcpy(path,".html");
+        
+        FILE *f = fopen(path,"r");
+        if (!f){
+            success = 0;
+            response = http_response_constructor(0,"");
+            return response;
+        }
+        success = 1;
+        fseek(f,0,SEEK_END);
+        long fsize = ftell(f);
+        fseek(f,0,SEEK_SET);
+        char *buffer = malloc(fsize+1);
+        fread(buffer,1,fsize,f);
+        fclose(f);
+        response = http_response_constructor(1,"");
+        return response;
+    } else if (request.method == DELETE) {
+        //HANDLE THE REQUEST FURTHER
+        //assuming succesfull
+        int msglend = strlen("DELETED SUCCESSFULLY!\n");
+        char response_bdyd[msglend+strlen(request.body)];
+        strcpy(response_bdyd,"DELETED SUCCESSFULLY!\n");
+        strcpy(response_bdyd,request.body);
+        response = http_response_constructor(success,response_bdyd);
+        return response;
+    } else {
+        response = http_response_constructor(0,"BAD REQUEST");
+        return response;
+    }
 
 }
 
@@ -96,9 +95,10 @@ void send_response(int client_socket,struct HTTP_RESPONSE response){
     int saved_stdout = dup(STDOUT_FILENO);   // save original stdout so you can restore it
     dup2(client_socket, STDOUT_FILENO);      // redirect stdout -> client socket
     //printf("HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n\r\n", body_len);
-    const char *len  = response.headers.search(&response.headers, "Content-Length", strlen("Content-Length"));
-    const char *type = response.headers.search(&response.headers, "Content-Type",   strlen("Content-Type"));
-
+    const char *len    = response.headers.search(&response.headers, "Content-Length", strlen("Content-Length") + 1);
+    const char *type   = response.headers.search(&response.headers, "Content-Type",   strlen("Content-Type") + 1);
+    const char *server = response.headers.search(&response.headers, "Server",         strlen("Server") + 1);
+    const char *date   = response.headers.search(&response.headers, "Date",           strlen("Date") + 1);
     printf(
         "%s\r\n"
         "Server : %s\r\n"
@@ -108,12 +108,13 @@ void send_response(int client_socket,struct HTTP_RESPONSE response){
         "\r\n"
         "%s",
         response.response_line,
-        (const char *)response.headers.search(&response.headers, "Server", strlen("Server")),
-        (const char *)response.headers.search(&response.headers, "Date",   strlen("Date")),
-        len  ? len  : "0",
-        type ? type : "application/octet-stream",
+        server ? server : "",
+        date   ? date   : "",
+        len    ? len    : "0",
+        type   ? type   : "application/octet-stream",
         response.body
     );
+
 
     fflush(stdout);                          // critical: push out of stdio buffer before restoring/closing
 
@@ -164,3 +165,7 @@ int main()
         close(client_socket);
     }
 }
+
+
+//gcc -Wall -Wextra   HTTP_SERVER.c HTTP_response.c HTTP_request.c   Data_Structures/Dictionary/*.c   Data_Structures/Trees/*.c   Data_Structures/LinkedList.c   Data_Structures/Node.c   Data_Structures/Queue.c   -o HTTP_SERVER
+
