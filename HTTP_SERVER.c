@@ -98,7 +98,6 @@ struct HTTP_RESPONSE request_handler(struct HTTP_REQUEST request){
         response = http_response_constructor(0,"BAD REQUEST");
         return response;
     }
-
 }
 
 void send_response(int client_socket,struct HTTP_RESPONSE response){
