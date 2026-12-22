@@ -13,7 +13,7 @@
 #ifndef DICTIONARY_H
 #define DICTIONARY_H
 
-#include "../LinkedList.c"
+#include "../LinkedList.h"
 #include "../Trees/BinarySearchTree.h"
 #include "Entry.h"
 

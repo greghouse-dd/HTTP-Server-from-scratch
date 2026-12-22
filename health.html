@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTTP/1.1 Server Test Bench</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --success: #22c55e;
+      --error: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 2rem;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2rem;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    h1 { font-size: 1.5rem; font-weight: 700; }
+    .badge {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--success);
+      border: 1px solid rgba(34, 197, 94, 0.35);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    p.subtitle { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.5rem; }
+    .controls {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 8px;
+      padding: 0.55rem 1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+    }
+    button:hover { background: var(--accent-hover); }
+    button:active { transform: translateY(1px); }
+    button.secondary {
+      background: transparent;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    button.secondary:hover { background: rgba(255, 255, 255, 0.06); }
+    .field { margin-bottom: 1rem; }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.6rem 0.75rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.9rem;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    pre {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.82rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      max-height: 260px;
+      color: #e2e8f0;
+    }
+    .status-line {
+      font-size: 0.85rem;
+      margin-bottom: 0.5rem;
+      color: var(--muted);
+    }
+    .ok { color: var(--success); font-weight: 600; }
+    .err { color: var(--error); font-weight: 600; }
+    footer {
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <h1>HTTP/1.1 Server Test Bench</h1>
+      <span class="badge" id="domStatus">DOM Ready</span>
+    </header>
+
+    <p class="subtitle">
+      If you can see this styled card, your C server sent valid HTTP/1.1 framing, CRLF headers, and <code>Content-Type: text/html</code>.
+      Use the buttons below to test live DOM updates and HTTP methods against your server.
+    </p>
+
+    <div class="field">
+      <label for="endpoint">Target Path (relative to current host)</label>
+      <input id="endpoint" type="text" value="/index.html" />
+    </div>
+
+    <div class="field">
+      <label for="payload">Request Body (used for POST / PUT / DELETE)</label>
+      <textarea id="payload">abcd1234</textarea>
+    </div>
+
+    <div class="controls">
+      <button type="button" id="btnGet">Test GET</button>
+      <button type="button" id="btnPost">Test POST</button>
+      <button type="button" id="btnHead" class="secondary">Test HEAD</button>
+      <button type="button" id="btnDom" class="secondary">Ping DOM (<span id="clicks">0</span>)</button>
+    </div>
+
+    <div class="status-line" id="statusLine">Status: Waiting for action...</div>
+    <pre id="output">Response headers and body will appear here.</pre>
+
+    <footer>
+      <span>Origin: <code id="originLabel">—</code></span>
+      <span>Content-Length check: <code id="lenLabel">—</code></span>
+    </footer>
+  </main>
+
+  <script>
+    const endpointInput = document.getElementById('endpoint');
+    const payloadInput = document.getElementById('payload');
+    const statusLine = document.getElementById('statusLine');
+    const output = document.getElementById('output');
+    const clicksEl = document.getElementById('clicks');
+    const originLabel = document.getElementById('originLabel');
+    const lenLabel = document.getElementById('lenLabel');
+
+    let clicks = 0;
+    originLabel.textContent = window.location.origin;
+
+    document.getElementById('btnDom').addEventListener('click', () => {
+      clicks += 1;
+      clicksEl.textContent = String(clicks);
+      statusLine.innerHTML = 'Status: <span class="ok">DOM interaction OK</span>';
+    });
+
+    async function sendRequest(method) {
+      const path = endpointInput.value.trim() || '/';
+      const options = { method, cache: 'no-store' };
+      if (method === 'POST' || method === 'PUT' || method === 'DELETE') {
+        options.headers = { 'Content-Type': 'text/plain' };
+        options.body = payloadInput.value;
+      }
+
+      statusLine.textContent = `Status: Sending ${method} ${path}...`;
+      output.textContent = '';
+
+      try {
+        const res = await fetch(path, options);
+        const headerLines = [];
+        res.headers.forEach((value, key) => headerLines.push(`${key}: ${value}`));
+        const bodyText = method === 'HEAD' ? '(HEAD response — no body)' : await res.text();
+
+        const declaredLen = res.headers.get('content-length');
+        const actualLen = method === 'HEAD' ? 'N/A' : new TextEncoder().encode(bodyText).length;
+        lenLabel.textContent = declaredLen ? `declared=${declaredLen}, actual=${actualLen}` : `actual=${actualLen}`;
+
+        statusLine.innerHTML = `Status: <span class="${res.ok ? 'ok' : 'err'}">${res.status} ${res.statusText}</span>`;
+        output.textContent = `${headerLines.join('\n')}\n\n${bodyText}`;
+      } catch (err) {
+        statusLine.innerHTML = `Status: <span class="err">Request failed</span>`;
+        output.textContent = String(err);
+      }
+    }
+
+    document.getElementById('btnGet').addEventListener('click', () => sendRequest('GET'));
+    document.getElementById('btnPost').addEventListener('click', () => sendRequest('POST'));
+    document.getElementById('btnHead').addEventListener('click', () => sendRequest('HEAD'));
+  </script>
+</body>
+</html>

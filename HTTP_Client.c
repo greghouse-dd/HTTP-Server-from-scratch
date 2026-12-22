@@ -37,7 +37,7 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
-    const char request[] = "GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
+    const char request[] = "HEAD /Data_Structures/trial HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n";
     size_t total_sent = 0;
     size_t req_len = strlen(request);
     while (total_sent < req_len) {
